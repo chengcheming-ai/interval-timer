@@ -1,0 +1,19 @@
+name: 網站檢查
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 每月 1 日台灣時間 09:00：抓年份過期等問題，失敗時 GitHub 會寄信通知
+    - cron: "0 1 1 * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 檢查頁面、sitemap、資源與年份
+        run: python3 scripts/site_check.py .
