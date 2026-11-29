@@ -12,7 +12,7 @@
 檢查項目（錯誤＝擋下；警告＝提醒）：
   每頁：errlog.js、GoatCounter 統計碼（代號正確）、canonical（網址與檔案位置一致）、<title>
   本機資源：src/href 指到的檔案存在；同一檔案在各頁的 ?v= 版本一致
-  sitemap：sitemap-pages.xml 與 sitemap.xml 的網址＝所有頁面（不多不少）
+  sitemap：sitemap-pages.xml 的網址＝所有頁面（不多不少）；sitemap.xml 已停用（2026-11-29），出現就報錯
   勞工：各頁導覽列一致、首頁連到每個頁面
   計時器：中英文 HTML 中可切換語言的區塊數量一致（依 app.js 的 TEXTS）
   年份：<title> 裡的年份早於今年 → 錯誤（每年 1 月提醒改年份）
@@ -133,8 +133,7 @@ def sitemap_urls(path):
 def write_sitemaps(repo, base, pages):
     rows = [f"  <url><loc>{url_of(base, p)}</loc><lastmod>{git_date(repo, p)}</lastmod></url>" for p in pages]
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(rows) + "\n</urlset>\n"
-    for f in ("sitemap-pages.xml", "sitemap.xml"):   # 兩份內容相同，都由此自動產生（sitemap.xml 是給舊登記用的副本）
-        with open(os.path.join(repo, f), "w", encoding="utf-8", newline="\n") as fh: fh.write(xml)
+    with open(os.path.join(repo, "sitemap-pages.xml"), "w", encoding="utf-8", newline="\n") as fh: fh.write(xml)
     print(f"已重產 sitemap：{len(pages)} 個網址")
 
 
@@ -193,7 +192,9 @@ def check(repo, fix=False):
 
     # sitemap 涵蓋
     want = {url_of(base, p) for p in pages}
-    for f in ("sitemap-pages.xml", "sitemap.xml"):
+    if os.path.exists(os.path.join(repo, "sitemap.xml")):
+        errors.append("sitemap.xml 已停用（只保留 sitemap-pages.xml，根目錄索引與 GSC 都指向它），請刪除")
+    for f in ("sitemap-pages.xml",):
         got = sitemap_urls(os.path.join(repo, f))
         if got is None: errors.append(f"缺少 {f}"); continue
         miss, extra = want - set(got), set(got) - want
