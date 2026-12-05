@@ -80,7 +80,8 @@
       var el = e.target && e.target.closest ? e.target.closest("a,button,label,summary,[role=button],[onclick]") || e.target : e.target;
       if (!el || !el.tagName || /^(INPUT|SELECT|TEXTAREA|OPTION)$/.test(el.tagName) || el.closest("[data-norage]")) return;
       var txt = clip(el.getAttribute("aria-label") || el.textContent || "", 24);
-      if (txt.length <= 1) return; /* ＋／－、箭頭這類本來就會連按的鈕 */
+      /* ＋／－、箭頭這類本來就會連按的鈕：看畫面上的字，不看 aria-label（加減鈕的 aria-label 是長句，2026-12 曾誤報） */
+      if ((el.textContent || "").replace(/\s/g, "").length <= 1) return;
       var now = Date.now();
       if (el !== lastEl) { lastEl = el; clicks = []; }
       clicks.push(now);
