@@ -235,7 +235,8 @@ def local_checks(repo):
     cfg_f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "repos.json")
     if not os.path.exists(cfg_f): return errors
     repos = json.load(open(cfg_f, encoding="utf-8"))
-    h = lambda p: hashlib.md5(open(p, "rb").read()).hexdigest() if os.path.exists(p) else None
+    # 忽略換行符號差異：git autocrlf 在 pull/rebase 後會把檔案轉成 CRLF，內容其實相同（2026-12-05 曾誤擋 push）
+    h = lambda p: hashlib.md5(open(p, "rb").read().replace(b"\r\n", b"\n")).hexdigest() if os.path.exists(p) else None
     errs = {r: h(os.path.join(r, "errlog.js")) for r in repos}
     if len(set(errs.values())) > 1:
         errors.append("三站 errlog.js 內容不同步：" + "；".join(f"{os.path.basename(r)}={v and v[:7]}" for r, v in errs.items()))
