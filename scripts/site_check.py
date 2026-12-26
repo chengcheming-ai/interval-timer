@@ -28,7 +28,7 @@ ORIGIN = "https://chengcheming-ai.github.io"
 SITES = {
     "labor-calculator":  {"goat": "laborcalc-tw",      "gen_sitemap": True,  "nav": True, "home_links_all": True},
     "interval-timer":    {"goat": "intervaltimer-tw",  "gen_sitemap": True,  "i18n": ("index.html", "en/index.html")},
-    "wedding-look":      {"goat": "weddinglook-tw",    "gen_sitemap": True, "private": ("paid", "server", "tools")},  # 付費內容與提示詞不可公開
+    "wedding-look":      {"base": "https://weddinglook.pages.dev/", "goat": "weddinglook-tw",    "gen_sitemap": True, "private": ("paid", "server", "tools")},  # 付費內容與提示詞不可公開
     "zhu-zai-shen-pang": {"goat": "zhuzaishenpang-tw", "gen_sitemap": False},  # 由 scripts/build-song-pages.js 產生
 }
 SKIP_DIRS = {"node_modules", "scripts", "audio", "paid", "server", "tools"}
@@ -117,7 +117,7 @@ def pages_of(repo):
     for dp, dns, fns in os.walk(repo):
         dns[:] = [d for d in dns if not d.startswith(".") and d not in SKIP_DIRS]
         for f in fns:
-            if f.endswith(".html"):
+            if f.endswith(".html") and f != "404.html":
                 out.append(os.path.relpath(os.path.join(dp, f), repo).replace("\\", "/"))
     return sorted(out, key=lambda p: (p.count("/"), p))
 
@@ -145,9 +145,9 @@ def check(repo, fix=False):
     if not os.path.exists(idx): return [f"找不到 {idx}"], []
     canon = next((n.attrs.get("href", "") for n in Doc(open(idx, encoding="utf-8").read()).all()
                   if n.tag == "link" and n.attrs.get("rel") == "canonical"), "")
-    key = urlparse(canon).path.strip("/").split("/")[0]
+    key = next((k for k, c in SITES.items() if c.get("base") and canon.startswith(c["base"])), urlparse(canon).path.strip("/").split("/")[0])
     if key not in SITES: return [f"無法從首頁 canonical 判斷是哪個網站：{canon!r}"], []
-    cfg, base = SITES[key], f"{ORIGIN}/{key}/"
+    cfg, base = SITES[key], SITES[key].get("base") or f"{ORIGIN}/{key}/"
     pages = pages_of(repo)
     if fix and cfg["gen_sitemap"]: write_sitemaps(repo, base, pages)
 
