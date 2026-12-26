@@ -28,9 +28,10 @@ ORIGIN = "https://chengcheming-ai.github.io"
 SITES = {
     "labor-calculator":  {"goat": "laborcalc-tw",      "gen_sitemap": True,  "nav": True, "home_links_all": True},
     "interval-timer":    {"goat": "intervaltimer-tw",  "gen_sitemap": True,  "i18n": ("index.html", "en/index.html")},
+    "wedding-look":      {"goat": "weddinglook-tw",    "gen_sitemap": True, "private": ("paid", "server", "tools")},  # 付費內容與提示詞不可公開
     "zhu-zai-shen-pang": {"goat": "zhuzaishenpang-tw", "gen_sitemap": False},  # 由 scripts/build-song-pages.js 產生
 }
-SKIP_DIRS = {"node_modules", "scripts", "audio"}
+SKIP_DIRS = {"node_modules", "scripts", "audio", "paid", "server", "tools"}
 THIS_YEAR = datetime.date.today().year
 
 
@@ -211,6 +212,9 @@ def check(repo, fix=False):
         for p in pages:
             if p != "index.html" and url_of(base, p) not in links:
                 errors.append(f"首頁沒有連到 {p}（新增頁面要加首頁卡片）")
+    if cfg.get("private"):
+        r = subprocess.run(["git", "-C", repo, "ls-files", "--", *cfg["private"]], capture_output=True, text=True, encoding="utf-8")
+        if r.stdout.strip(): errors.append("不可公開的檔案進了 git：" + "、".join(r.stdout.split("\n")[:3]))
     if cfg.get("i18n"):
         zh, en = cfg["i18n"]
         appjs = os.path.join(repo, "app.js")
@@ -232,6 +236,10 @@ def Doc_walk(node):
 def local_checks(repo):
     """跨 repo：三站 errlog.js 一致、site_check.py 副本與正本一致"""
     errors = []
+    own = os.path.join(repo, "tools", "check.js")  # 喜酒穿搭：選項、照片、提示詞數量是否對得上（只在本機）
+    if os.path.exists(own):
+        r = subprocess.run(["node", own], capture_output=True, text=True, encoding="utf-8")
+        if r.returncode: errors.append("tools/check.js 沒通過：" + ((r.stdout or "") + (r.stderr or "")).strip()[-400:])
     cfg_f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "repos.json")
     if not os.path.exists(cfg_f): return errors
     repos = json.load(open(cfg_f, encoding="utf-8"))
